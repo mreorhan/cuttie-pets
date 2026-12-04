@@ -1,25 +1,38 @@
 {
   "expo": {
-    "name": "kargaapp",
-    "slug": "kargaapp",
+    "name": "Minik Dostlar",
+    "slug": "minik-dostlar",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.minikdostlar.oyun",
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": ["tr"]
+      }
     },
     "android": {
+      "package": "com.minikdostlar.oyun",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#C2E5D3",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      ["expo-audio", {
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+        "enableBackgroundPlayback": false
+      }],
+      ["expo-splash-screen", {
+        "backgroundColor": "#FFF9EE",
+        "image": "./assets/splash-icon.png",
+        "imageWidth": 166
+      }]
+    ]
   }
 }
