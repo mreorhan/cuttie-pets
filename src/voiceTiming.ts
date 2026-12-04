@@ -1,7 +1,7 @@
-import type { Animal } from './animals';
-
 // Normalized times and mouth openings measured from the bundled voice recordings.
-export const voiceTiming: Record<Animal['id'], { duration: number; times: number[]; mouth: number[] }> = {
+export type VoiceShape = { duration: number; times: number[]; mouth: number[] };
+
+export const voiceTiming: Partial<Record<string, VoiceShape>> = {
   crow: {
     duration: 780,
     times: [0, 0.0577, 0.109, 0.1603, 0.2115, 0.2628, 0.3141, 0.3654, 0.4167, 0.4679, 0.5192, 0.5705, 0.6218, 0.6731, 0.7244, 0.7756, 0.8269, 0.8782, 1],
@@ -23,3 +23,14 @@ export const voiceTiming: Record<Animal['id'], { duration: number; times: number
     mouth: [0, 0.0, 0.7, 0.98, 1.0, 1.0, 1.0, 0.85, 0.37, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.23, 0.36, 0.85, 0.89, 0.74, 0.0, 0.0, 0],
   },
 };
+
+/** Mouth pattern for sounds that have not been measured (new animals, real recordings). */
+export const genericVoice: VoiceShape = {
+  duration: 900,
+  times: [0, 0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 1],
+  mouth: [0, 0.8, 0.4, 1, 0.5, 0.9, 0.3, 0, 0],
+};
+
+export function voiceShapeFor(id: string, useMeasured = true): VoiceShape {
+  return (useMeasured && voiceTiming[id]) || genericVoice;
+}

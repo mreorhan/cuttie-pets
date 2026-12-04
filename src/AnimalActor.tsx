@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, StyleSheet, View } from 'react-native';
 
 import type { Animal } from './animals';
-import { type Piece, rigs, walkRigs } from './rigs';
+import { isRigged, type Piece, type RiggedId, rigs, walkRigs } from './rigs';
 
 const canvas = 600;
 const pondArt = require('../assets/scenery/pond.png');
@@ -63,7 +63,7 @@ function playCycle(value: Animated.Value, duration: number) {
   return motion;
 }
 
-function useActorMotion(id: Animal['id'], enabled: boolean, busy: boolean) {
+function useActorMotion(id: RiggedId, enabled: boolean, busy: boolean, sleeping: boolean) {
   const [foreground, setForeground] = useState(AppState.currentState !== 'background');
   const [idle] = useState(() => new Animated.Value(0));
   const [step] = useState(() => new Animated.Value(0));
@@ -79,6 +79,11 @@ function useActorMotion(id: Animal['id'], enabled: boolean, busy: boolean) {
   useEffect(() => {
     occupied.current = busy;
   }, [busy]);
+  useEffect(() => {
+    // Declared after the motion effect's cleanup resets the lids, so a sleeping animal keeps its eyes shut.
+    if (sleeping) blink.setValue(1);
+    else blink.setValue(0);
+  }, [sleeping, blink, movingAllowed]);
 
   useEffect(() => {
     if (!movingAllowed) return;
@@ -141,7 +146,7 @@ function useActorMotion(id: Animal['id'], enabled: boolean, busy: boolean) {
 
 type Joints = ReturnType<typeof jointMotion>;
 
-function jointMotion(id: Animal['id'], idle: Animated.Value, step: Animated.Value, effort: Driver, submerged: Driver) {
+function jointMotion(id: RiggedId, idle: Animated.Value, step: Animated.Value, effort: Driver, submerged: Driver) {
   const drift = idle.interpolate({ inputRange: [0, .25, .5, .75, 1], outputRange: [0, 1, 0, -1, 0] });
   const twitch = idle.interpolate({ inputRange: [0, .48, .57, .64, .72, 1], outputRange: [0, 0, 1, -.25, 0, 0] });
   const stroke = step.interpolate({ inputRange: [0, .23, .54, .80, 1], outputRange: [0, 1, 0, -.66, 0] });
@@ -242,18 +247,73 @@ function isBehindBody({ motion }: Piece) {
   return motion === 'tail' || motion === 'birdFeet' || motion === 'leftEar' || motion === 'rightEar';
 }
 
-export function AnimalActor({ animal, size, availableWidth, availableLift, reduced, busy, gesture, children }: {
+type ActorProps = {
   animal: Animal;
   size: number;
   availableWidth: number;
   availableLift: number;
   reduced: boolean;
   busy: boolean;
+  sleeping?: boolean;
   gesture: Animated.Value;
+  /** 0–1 mouth opening while the animal speaks; the simple actor turns it into a squash-and-stretch. */
+  talk?: Animated.AnimatedInterpolation<number>;
   children: ReactNode;
-}) {
-  const { id } = animal;
-  const { idle, step, blink, travel } = useActorMotion(id, !reduced, busy);
+};
+
+/** Rigged animals get skeletal animation; any other animal gets the simple actor. */
+export function AnimalActor(props: ActorProps) {
+  const { id } = props.animal;
+  if (isRigged(id)) return <RiggedActor {...props} id={id} />;
+  return <SimpleActor {...props} />;
+}
+
+function SimpleActor({ animal, size, reduced, busy, sleeping = false, gesture, talk, children }: ActorProps) {
+  const [idle] = useState(() => new Animated.Value(0));
+  const [foreground, setForeground] = useState(AppState.currentState !== 'background');
+  const moving = !reduced && foreground;
+
+  useEffect(() => {
+    const change = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => change.remove();
+  }, []);
+  useEffect(() => {
+    if (!moving) return;
+    const motion = playCycle(idle, sleeping ? 4200 : 2600);
+    return () => {
+      motion.stop();
+      idle.setValue(0);
+    };
+  }, [idle, moving, sleeping]);
+
+  const breathing = idle.interpolate({ inputRange: [0, .5, 1], outputRange: [1, sleeping ? 1.03 : 1.017, 1] });
+  const bob = busy || sleeping
+    ? 0
+    : idle.interpolate({ inputRange: [0, .25, .5, .75, 1], outputRange: [0, -size * .018, 0, -size * .01, 0] });
+  const reactionTilt = gesture.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '4deg'] });
+  // Pack drawings have padding under the feet; move them down so they stand on the shadow like the meadow animals.
+  const drop = animal.feet ? Math.max(0, 0.97 - animal.feet) * size : 0;
+  const stretch = talk ? talk.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) : 1;
+  const squash = talk ? talk.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] }) : 1;
+
+  return (
+    <>
+      <View style={[styles.shadow, { width: size * .53, height: size * .065, bottom: size * .014, alignSelf: 'center' }]} />
+      <Animated.View style={{ width: size, height: size, transform: [{ translateY: drop }, { translateY: bob }] }}>
+        <Animated.View style={[styles.fullImage, {
+          transformOrigin: 'center 79%',
+          transform: [{ scaleY: Animated.multiply(breathing, stretch) }, { scaleX: squash }, { rotate: reactionTilt }],
+        }]}>
+          <Image source={animal.art} fadeDuration={0} resizeMode="contain" style={styles.fullImage} />
+          {children}
+        </Animated.View>
+      </Animated.View>
+    </>
+  );
+}
+
+function RiggedActor({ id, animal, size, availableWidth, availableLift, reduced, busy, sleeping = false, gesture, children }: ActorProps & { id: RiggedId }) {
+  const { idle, step, blink, travel } = useActorMotion(id, !reduced && !sleeping, busy, sleeping);
   const route = itinerary[id];
   const walk = travel.interpolate({ inputRange: route.times, outputRange: route.activity });
   const submerged = travel.interpolate({
@@ -290,7 +350,7 @@ export function AnimalActor({ animal, size, availableWidth, availableLift, reduc
   );
   const bank = get(route.lean).interpolate({ inputRange: [-30, 30], outputRange: ['-30deg', '30deg'] });
   const breathing = idle.interpolate({ inputRange: [0, .5, 1], outputRange: [1, 1.017, 1] });
-  const profile = busy || reduced
+  const profile = busy || reduced || sleeping
     ? 0
     : id === 'cat'
       ? travel.interpolate({

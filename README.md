@@ -4,6 +4,26 @@ Android ve iOS için Türkçe bir hayvan oyunu. Oyun kargayla açılır. Bahçey
 
 Sesler ve çizimler uygulama paketindedir. Oyun hesabı veya internet bağlantısı gerekmez. Sağ üstteki düğme oyun sesini açıp kapatır.
 
+Oyun ekranında bakım çubuğu (besle, yıka, uyut, oyna, giydir), iki dilli isim etiketi ve gerçek ses/fotoğraf anahtarı var. Başlıktaki düğmeler oyunları (Kim dedi?, Gölge kimin?, Hafıza kartları, Annesini bul), çıkartma albümünü ve ebeveyn ayarlarını açar. Ebeveyn ayarları ve premium ekranı bir çarpma sorusuyla korunur. Hangi özelliğin ücretsiz, hangisinin premium olduğu [src/premium.ts](src/premium.ts) içinde tek yerde tanımlı. Mağaza satın alımı henüz bağlı değil; geliştirme derlemesinde premium ekranındaki anahtar kilitleri açar.
+
+## Yeni hayvan eklemek
+
+Her hayvan bir `AnimalDef` girdisidir. Çayır hayvanları [src/animals.ts](src/animals.ts), tema paketleri [src/animalPacks.ts](src/animalPacks.ts) içindedir. Zorunlu alanlar: 600×600 şeffaf çizim (`assets/animals/<id>.png`), dünya (`world`), Türkçe ve İngilizce ad, ses etiketi, yiyecek, ağız konumu (yiyeceğin uçtuğu nokta) ve aksesuar çapaları (`anchors.head`, `anchors.eyes`, `anchors.neck`, 0–1 arası). İsteğe bağlı alanlar:
+
+- `sound` (`assets/sounds/<id>.wav`): hayvan sesi. Yoksa `soundLabel` ("Möö!") cihazın konuşma sesiyle okunur. Paket hayvanlarının henüz kaydı yok.
+- `names.de`, `names.ar` ve `nameAudio`: kayıtlı isim sesleri. Kayıt yoksa cihazın konuşma sesi okur.
+- `realSound`, `realPhoto` (`assets/real/<id>.wav|jpg`): "Gerçek" modunu o hayvan için açar.
+- `baby` (`assets/babies/<id>.png`): en az iki hayvanda olunca "Annesini bul" oyunu açılır.
+- İskelet animasyonu: [src/rigs.ts](src/rigs.ts) içine parça eklenirse hayvan dolaşır ve göz kırpar. Eklenmezse çizim nefes alıp hafifçe zıplar.
+
+Albüm, oyunlar ve hayvan seçici yeni hayvanları kendiliğinden gösterir. Beşten fazla hayvan olunca seçici yatay kayar.
+
+## Dünyalar (tema paketleri)
+
+[src/worlds.ts](src/worlds.ts) sekiz dünyayı tanımlar: Çayır, Çiftlik, Savana, Okyanus, Orman, Kutup, Böcekler, Dinozorlar. Hangi dünyanın ücretsiz olduğu [src/premium.ts](src/premium.ts) içindeki `world:<id>` anahtarlarındadır (şu an Çayır ve Çiftlik ücretsiz). Çizilmiş arka planı olmayan dünyalar renklerinden basit bir manzara çizer; `assets/worlds/<id>.jpg` eklenip `background` alanına verilince o resim kullanılır. Oyunlar ve albüm sayacı yalnızca açık dünyaların hayvanlarını kullanır.
+
+Paket çizimleri `cizimler/Minik-Dostlar-Hayvan-Paketleri` klasöründen 600×600'e küçültülerek alındı. Aksesuar çapaları göz konumlarından otomatik hesaplandı, cihazda ince ayar gerekebilir.
+
 ## Yerel çalıştırma
 
 ```sh

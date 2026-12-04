@@ -1,11 +1,12 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { Animal } from './animals';
 
 type Motion = 'wing' | 'tail' | 'leftEar' | 'rightEar' | 'leftPaw' | 'rightPaw' | 'birdFeet' | 'walkA' | 'walkB';
 type Box = readonly [left: number, top: number, width: number, height: number];
 export type Piece = { source: ImageSourcePropType; box: Box; pivot: readonly [number, number]; motion: Motion };
 type Rig = { body: ImageSourcePropType; blink: { source: ImageSourcePropType; box: Box }; pieces: readonly Piece[] };
-export const rigs: Record<Animal['id'], Rig> = {
+export type RiggedId = 'crow' | 'cat' | 'dog' | 'duck';
+
+export const rigs: Record<RiggedId, Rig> = {
   crow: {
     body: require('../assets/animals/rig/crow-body.png'),
     blink: { source: require('../assets/animals/rig/crow-blink.png'), box: [333, 135, 168, 107] },
@@ -67,3 +68,7 @@ export const walkRigs: Record<'cat' | 'dog', { body: ImageSourcePropType; pieces
     ],
   },
 };
+
+export function isRigged(id: string): id is RiggedId {
+  return id in rigs;
+}

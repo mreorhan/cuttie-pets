@@ -11,7 +11,9 @@
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "tr",
-        "CFBundleLocalizations": ["tr"]
+        "CFBundleLocalizations": [
+          "tr"
+        ]
       }
     },
     "android": {
@@ -20,19 +22,38 @@
         "backgroundColor": "#C2E5D3",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
-      ["expo-audio", {
-        "microphonePermission": false,
-        "recordAudioAndroid": false,
-        "enableBackgroundPlayback": false
-      }],
-      ["expo-splash-screen", {
-        "backgroundColor": "#FFF9EE",
-        "image": "./assets/splash-icon.png",
-        "imageWidth": 166
-      }]
-    ]
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF9EE",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 166
+        }
+      ],
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "buildReactNativeFromSource": true
+          }
+        }
+      ]
+    ],
+    "scheme": "minikdostlar"
   }
 }
